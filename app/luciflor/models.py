@@ -32,6 +32,54 @@ class OrderStatus(str, enum.Enum):
 ACTIVE_STATUSES = (OrderStatus.noua, OrderStatus.in_executie)
 
 
+class WorkKind(str, enum.Enum):
+    """Kinds of work in an order; each is also a step (2-5) of the "Comandă nouă" workflow."""
+
+    lucrari_funerare = "lucrari_funerare"
+    gravuri_funerare = "gravuri_funerare"
+    montaje_funerare = "montaje_funerare"
+    alte_lucrari = "alte_lucrari"
+
+    @property
+    def label(self) -> str:
+        return {
+            "lucrari_funerare": "Lucrări funerare",
+            "gravuri_funerare": "Gravuri funerare",
+            "montaje_funerare": "Montaje funerare",
+            "alte_lucrari": "Alte lucrări",
+        }[self.value]
+
+    @property
+    def slug(self) -> str:
+        return self.value.replace("_", "-")
+
+    @property
+    def step(self) -> int:
+        return list(WorkKind).index(self) + 2
+
+    @classmethod
+    def from_slug(cls, slug: str) -> "WorkKind | None":
+        return next((k for k in cls if k.slug == slug), None)
+
+
+class Material(str, enum.Enum):
+    """Material of a suprastructură (lucrări funerare)."""
+
+    mozaic = "mozaic"
+    marmura = "marmura"
+    granit = "granit"
+    mix = "mix"
+
+    @property
+    def label(self) -> str:
+        return {"mozaic": "Mozaic", "marmura": "Marmură", "granit": "Granit", "mix": "Mix"}[self.value]
+
+
+# Workflow steps: 1 = client, 2-5 = WorkKind steps. WORKFLOW_DONE means the workflow was completed.
+WORKFLOW_STEPS = [(1, "Client")] + [(k.step, k.label) for k in WorkKind]
+WORKFLOW_DONE = len(WORKFLOW_STEPS) + 1
+
+
 # Figura, parcela and loc identifiers are short alphanumeric codes (e.g. "12", "A3").
 CODE_MAX_LEN = 20
 
@@ -108,7 +156,8 @@ class Order(Base):
     status: Mapped[OrderStatus] = mapped_column(
         Enum(OrderStatus, name="order_status"), default=OrderStatus.noua, nullable=False
     )
-    # Last completed step of the new-order workflow; later steps build on this.
+    # Furthest step reached in the new-order workflow (see WORKFLOW_STEPS). The workflow only moves
+    # forward: steps before this one can no longer be opened from the workflow (only edited on the order page).
     workflow_step: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
     # Location: figura / parcela (via parcela_id) / loc.
@@ -122,9 +171,28 @@ class Order(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
     )
 
+    works: Mapped[list["OrderWork"]] = relationship(
+        back_populates="order", cascade="all, delete-orphan", passive_deletes=True
+    )
+
     @property
     def number(self) -> str:
         return f"#{self.id:05d}"
+
+    @property
+    def works_by_kind(self) -> dict:
+        return {w.kind: w for w in self.works}
+
+    @property
+    def workflow_done(self) -> bool:
+        return self.workflow_step >= WORKFLOW_DONE
+
+    @property
+    def next_workflow_step(self) -> "WorkKind | None":
+        """The workflow step to continue from, or None if the workflow is complete."""
+        if self.workflow_done:
+            return None
+        return next(k for k in WorkKind if k.step >= max(self.workflow_step, 2))
 
     @property
     def location(self) -> str:
@@ -132,3 +200,32 @@ class Order(Base):
         if not self.parcela:
             return ""
         return self.parcela.label + (f" / Loc {self.loc}" if self.loc else "")
+
+
+class OrderWork(Base):
+    """One kind of work of an order (at most one per kind), filled in a workflow step or on the order page."""
+
+    __tablename__ = "order_work"
+    __table_args__ = (UniqueConstraint("order_id", "kind", name="uq_order_work_kind"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind: Mapped[WorkKind] = mapped_column(Enum(WorkKind, name="work_kind"), nullable=False)
+    details: Mapped[str | None] = mapped_column(Text)
+
+    # Lucrări funerare: cripte (substructură) and/or suprastructură of a given material.
+    cripte: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    suprastructura: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    material: Mapped[Material | None] = mapped_column(Enum(Material, name="suprastructura_material"))
+
+    # Gravuri funerare.
+    page_reference: Mapped[str | None] = mapped_column(String(100))
+    paid: Mapped[bool | None] = mapped_column(Boolean)
+
+    created_by: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    order: Mapped[Order] = relationship(back_populates="works")

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from . import auth
 from .db import get_db
-from .models import ACTIVE_STATUSES, Order, OrderStatus, Parcela, natural_key, phone_digits
+from .models import ACTIVE_STATUSES, Order, OrderStatus, Parcela, WorkKind, natural_key, phone_digits
 from .web import clean, flash, form_bool, render, verify_csrf
 
 router = APIRouter()
@@ -141,8 +141,8 @@ async def comanda_noua_submit(request: Request, db: Session = Depends(get_db), u
     )
     db.add(order)
     db.commit()
-    flash(request, f"Comanda {order.number} a fost înregistrată.")
-    return RedirectResponse(f"/comenzi/{order.id}", status_code=303)
+    flash(request, f"Comanda {order.number} a fost înregistrată. Continuați cu lucrările comenzii.")
+    return RedirectResponse(f"/comenzi/{order.id}/pas/{WorkKind.lucrari_funerare.slug}", status_code=303)
 
 
 @router.get("/comenzi/{order_id}")

@@ -69,3 +69,71 @@
   </div>
 </a>
 {%- endmacro %}
+
+{# Breadcrumbs of the "Comandă nouă" workflow. Earlier steps are done (not clickable: the workflow only
+   moves forward); later steps are links when the order exists, so steps can be skipped. #}
+{% macro workflow_breadcrumbs(current, workflow_steps, work_kinds, order=None) -%}
+<nav class="breadcrumbs" aria-label="Pașii comenzii">
+  <ol>
+    {% for n, label in workflow_steps %}
+    {% if n < current %}
+    <li class="done"><span class="step-no">{{ n }}</span> {{ label }}</li>
+    {% elif n == current %}
+    <li class="current" aria-current="step"><span class="step-no">{{ n }}</span> {{ label }}</li>
+    {% elif order %}
+    <li class="upcoming"><a href="/comenzi/{{ order.id }}/pas/{{ work_kinds[n - 2].slug }}"><span class="step-no">{{ n }}</span> {{ label }}</a></li>
+    {% else %}
+    <li class="upcoming"><span class="step-no">{{ n }}</span> {{ label }}</li>
+    {% endif %}
+    {% endfor %}
+  </ol>
+</nav>
+{%- endmacro %}
+
+{# Kind-specific fields of an order work, shared by the workflow step page and the edit page. #}
+{% macro work_fields(kind, form, errors, materials) -%}
+{% if kind.value == 'lucrari_funerare' %}
+<fieldset class="field {{ 'has-error' if errors.get('lucrare') }}">
+  <legend>Tip lucrare <span class="req">*</span></legend>
+  <div class="field check"><label><input type="checkbox" name="cripte" {{ 'checked' if form.get('cripte') }}> Cripte (substructură)</label></div>
+  <div class="field check"><label><input type="checkbox" name="suprastructura" data-toggles="material-field" {{ 'checked' if form.get('suprastructura') }}> Suprastructură</label></div>
+  {{ field_error(errors, 'lucrare') }}
+</fieldset>
+<fieldset id="material-field" class="field segmented sub-field {{ 'has-error' if errors.get('material') }}">
+  <legend>Material suprastructură <span class="req">*</span></legend>
+  <div class="segmented-options cols-4">
+    {% for m in materials %}
+    <label><input type="radio" name="material" value="{{ m.value }}" {{ 'checked' if form.get('material') == m.value }}><span>{{ m.label }}</span></label>
+    {% endfor %}
+  </div>
+  {{ field_error(errors, 'material') }}
+</fieldset>
+{% elif kind.value == 'gravuri_funerare' %}
+<div class="field-row">
+  {{ text_field(form, errors, 'page_reference', 'Referință pagină', placeholder='ex. pag. 12') }}
+  <fieldset class="field segmented {{ 'has-error' if errors.get('paid') }}">
+    <legend>Plată <span class="req">*</span></legend>
+    <div class="segmented-options">
+      <label><input type="radio" name="paid" value="da" {{ 'checked' if form.get('paid') == 'da' }}><span>Achitat</span></label>
+      <label><input type="radio" name="paid" value="nu" {{ 'checked' if form.get('paid') == 'nu' }}><span>Neachitat</span></label>
+    </div>
+    {{ field_error(errors, 'paid') }}
+  </fieldset>
+</div>
+{% endif %}
+{{ textarea_field(form, errors, 'details', 'Detalii', rows=5) }}
+{%- endmacro %}
+
+{# Read-only summary of an order work, for the order page. #}
+{% macro work_details(work) -%}
+<dl class="details">
+  {% if work.kind.value == 'lucrari_funerare' %}
+  <div><dt>Cripte (substructură)</dt><dd>{{ yesno(work.cripte) }}</dd></div>
+  <div><dt>Suprastructură</dt><dd>{% if work.suprastructura %}{{ work.material.label if work.material else 'Da' }}{% else %}{{ yesno(False) }}{% endif %}</dd></div>
+  {% elif work.kind.value == 'gravuri_funerare' %}
+  <div><dt>Referință pagină</dt><dd>{{ work.page_reference or '—' }}</dd></div>
+  <div><dt>Plată</dt><dd>{% if work.paid %}<span class="yn yn-yes">Achitat</span>{% elif work.paid is none %}—{% else %}<span class="yn yn-unpaid">Neachitat</span>{% endif %}</dd></div>
+  {% endif %}
+  <div class="wide"><dt>Detalii</dt><dd class="pre">{{ work.details or '—' }}</dd></div>
+</dl>
+{%- endmacro %}

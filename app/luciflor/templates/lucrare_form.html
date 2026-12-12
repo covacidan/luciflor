@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "partials/macros.html" import work_fields %}
+{% block title %}{{ kind.label }} · Comanda {{ order.number }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ 'Modifică' if work else 'Adaugă' }}: {{ kind.label }}</h1>
+    <p class="muted">Comanda {{ order.number }} · {{ order.client_name }}</p>
+  </div>
+</div>
+
+<form class="card form" method="post" action="/comenzi/{{ order.id }}/lucrari/{{ kind.slug }}" novalidate>
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  {{ work_fields(kind, form, errors, materials) }}
+  <div class="form-actions">
+    <a class="btn btn-ghost" href="/comenzi/{{ order.id }}#{{ kind.slug }}">Renunță</a>
+    <button class="btn btn-primary" type="submit">Salvează</button>
+  </div>
+</form>
+{% endblock %}
