@@ -149,12 +149,12 @@ textarea { resize: vertical; }
 .breadcrumbs .current .crumb { background: var(--primary-hover); }
 .breadcrumbs .current .crumb-no { background: #fff; border-color: #fff; color: var(--primary); }
 .breadcrumbs .upcoming .crumb { color: rgba(255,255,255,.55); font-weight: 500; }
-.breadcrumbs .upcoming a.crumb:hover, .breadcrumbs .upcoming a.crumb:focus-visible { color: #fff; background: var(--primary-hover); outline: none; }
+.breadcrumbs a.crumb:hover, .breadcrumbs a.crumb:focus-visible { color: #fff; background: var(--primary-hover); outline: none; }
 @media (prefers-color-scheme: dark) {
   .crumb { color: #10231a; }
   .breadcrumbs .done .crumb { color: rgba(16,35,26,.85); }
   .breadcrumbs .upcoming .crumb { color: rgba(16,35,26,.55); }
-  .breadcrumbs .upcoming a.crumb:hover { color: #10231a; }
+  .breadcrumbs a.crumb:hover, .breadcrumbs a.crumb:focus-visible { color: #10231a; }
   .breadcrumbs .current .crumb-no { background: #10231a; border-color: #10231a; color: var(--primary-hover); }
 }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

@@ -156,8 +156,7 @@ class Order(Base):
     status: Mapped[OrderStatus] = mapped_column(
         Enum(OrderStatus, name="order_status"), default=OrderStatus.noua, nullable=False
     )
-    # Furthest step reached in the new-order workflow (see WORKFLOW_STEPS). The workflow only moves
-    # forward: steps before this one can no longer be opened from the workflow (only edited on the order page).
+    # Furthest step reached in the new-order workflow (see WORKFLOW_STEPS); used to continue an unfinished order.
     workflow_step: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
 
     # Location: figura / parcela (via parcela_id) / loc.

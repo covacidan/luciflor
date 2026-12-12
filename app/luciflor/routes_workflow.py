@@ -1,8 +1,8 @@
 """Steps 2-5 of the "Comandă nouă" workflow, and editing / deleting an order's works on its page.
 
-The workflow only moves forward: from the current step the user may continue to any later step
-(skipping the ones in between), but never return to an earlier one. Works can still be added,
-changed or deleted afterwards from the order page.
+Every step can be opened from the breadcrumbs, in any order. Order.workflow_step records the
+furthest step reached, so an unfinished order can be continued from the order page. Works can
+also be added, changed or deleted from the order page.
 """
 
 from fastapi import APIRouter, Depends, Request
@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from . import auth
 from .db import get_db
 from .models import WORKFLOW_DONE, Material, Order, OrderWork, WorkKind
+from .routes_public import parse_client_form
 from .web import clean, flash, form_bool, render, verify_csrf
 
 router = APIRouter()
@@ -116,6 +117,37 @@ def workflow_finish(order_id: int, request: Request, db: Session = Depends(get_d
     return RedirectResponse(f"/comenzi/{order.id}", status_code=303)
 
 
+@router.get("/comenzi/{order_id}/pas/client")
+def workflow_client(order_id: int, request: Request, db: Session = Depends(get_db), user=Depends(auth.require_user)):
+    order = get_order(db, order_id)
+    if not order:
+        return not_found(request)
+    form = {
+        "client_name": order.client_name,
+        "client_phone": order.client_phone,
+        "client_address": order.client_address,
+        "invoice_required": "da" if order.invoice_required else "nu",
+        "invoice_paid": "da" if order.invoice_paid else "nu",
+    }
+    return render(request, "comanda_noua.html", form=form, errors={}, step=1, order=order)
+
+
+@router.post("/comenzi/{order_id}/pas/client", dependencies=csrf)
+async def workflow_client_submit(order_id: int, request: Request, db: Session = Depends(get_db),
+                                 user=Depends(auth.require_user)):
+    order = get_order(db, order_id)
+    if not order:
+        return not_found(request)
+    form, errors, values = parse_client_form(await request.form())
+    if errors:
+        return render(request, "comanda_noua.html", form=form, errors=errors, step=1, order=order, status_code=422)
+    for key, value in values.items():
+        setattr(order, key, value)
+    db.commit()
+    flash(request, "Datele clientului au fost salvate.")
+    return RedirectResponse(step_url(order, WorkKind.lucrari_funerare), status_code=303)
+
+
 @router.get("/comenzi/{order_id}/pas/{slug}")
 def workflow_step(order_id: int, slug: str, request: Request, db: Session = Depends(get_db),
                   user=Depends(auth.require_user)):
@@ -123,13 +155,7 @@ def workflow_step(order_id: int, slug: str, request: Request, db: Session = Depe
     kind = WorkKind.from_slug(slug)
     if not order or not kind:
         return not_found(request)
-    if kind.step < order.workflow_step:
-        # Going back is not allowed; continue from where the workflow is, or show the order.
-        flash(request, "Nu se poate reveni la un pas anterior. Lucrările se pot modifica din pagina comenzii.", "error")
-        nxt = order.next_workflow_step
-        return RedirectResponse(step_url(order, nxt) if nxt else f"/comenzi/{order.id}", status_code=303)
     if kind.step > order.workflow_step:
-        # Jumping forward (skipping steps) is final.
         order.workflow_step = kind.step
         db.commit()
     return render_step(request, order, kind, work_form(order.works_by_kind.get(kind)), {})
@@ -142,17 +168,13 @@ async def workflow_step_submit(order_id: int, slug: str, request: Request, db: S
     kind = WorkKind.from_slug(slug)
     if not order or not kind:
         return not_found(request)
-    if kind.step < order.workflow_step:
-        flash(request, "Nu se poate reveni la un pas anterior. Lucrările se pot modifica din pagina comenzii.", "error")
-        return RedirectResponse(f"/comenzi/{order.id}", status_code=303)
-
     form, errors, values = parse_work_form(kind, await request.form())
     if errors:
         return render_step(request, order, kind, form, errors, status_code=422)
 
     save_work(db, order, kind, values, user["username"])
     nxt = next_kind(kind)
-    order.workflow_step = nxt.step if nxt else WORKFLOW_DONE
+    order.workflow_step = max(order.workflow_step, nxt.step if nxt else WORKFLOW_DONE)
     db.commit()
     if nxt:
         flash(request, f"{kind.label}: salvat.")

@@ -1,17 +1,18 @@
 {% extends "base.html" %}
 {% from "partials/macros.html" import text_field, textarea_field, yesno_field, workflow_breadcrumbs %}
-{% block title %}Comandă nouă{% endblock %}
+{% block title %}{% if order %}Client · Comanda {{ order.number }}{% else %}Comandă nouă{% endif %}{% endblock %}
 {% block content %}
 <div class="page-head">
   <div>
-    <h1>Comandă nouă</h1>
-    <p class="muted">Pasul {{ step }} · Date client</p>
+    <h1>{% if order %}Client{% else %}Comandă nouă{% endif %}</h1>
+    <p class="muted">{% if order %}Comanda {{ order.number }} · {% endif %}Pasul {{ step }} din {{ workflow_steps|length }} · Date client</p>
   </div>
+  {% if order %}<a class="btn btn-ghost" href="/comenzi/{{ order.id }}">Vezi comanda</a>{% endif %}
 </div>
 
-{{ workflow_breadcrumbs(1, workflow_steps, work_kinds) }}
+{{ workflow_breadcrumbs(1, workflow_steps, work_kinds, order) }}
 
-<form class="card form" method="post" action="/comanda-noua" novalidate>
+<form class="card form" method="post" action="{{ '/comenzi/%d/pas/client' % order.id if order else '/comanda-noua' }}" novalidate>
   <input type="hidden" name="csrf" value="{{ csrf }}">
   {{ text_field(form, errors, "client_name", "Nume client", required=True, autocomplete="name") }}
   {{ text_field(form, errors, "client_phone", "Telefon", type="tel", required=True, autocomplete="tel", inputmode="tel", placeholder="07xx xxx xxx") }}
@@ -21,7 +22,7 @@
     {{ yesno_field(form, errors, "invoice_paid", "Factură achitată") }}
   </div>
   <div class="form-actions">
-    <a class="btn btn-ghost" href="/lucrari">Renunță</a>
+    <a class="btn btn-ghost" href="{{ '/comenzi/%d' % order.id if order else '/lucrari' }}">Renunță</a>
     <button class="btn btn-primary" type="submit">Salvează și continuă</button>
   </div>
 </form>

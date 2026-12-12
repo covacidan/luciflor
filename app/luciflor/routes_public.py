@@ -105,10 +105,12 @@ def comanda_noua(request: Request, user=Depends(auth.require_user)):
     return render(request, "comanda_noua.html", form={}, errors={}, step=1)
 
 
-@router.post("/comanda-noua", dependencies=[Depends(verify_csrf)])
-async def comanda_noua_submit(request: Request, db: Session = Depends(get_db), user=Depends(auth.require_user)):
-    data = await request.form()
-    form = {k: clean(data.get(k)) for k in ("client_name", "client_phone", "client_address", "invoice_required", "invoice_paid")}
+CLIENT_FIELDS = ("client_name", "client_phone", "client_address", "invoice_required", "invoice_paid")
+
+
+def parse_client_form(data) -> tuple[dict, dict, dict]:
+    """Validate the client step (step 1). Returns (form for re-display, errors, values to store)."""
+    form = {k: clean(data.get(k)) for k in CLIENT_FIELDS}
     errors = {}
     if not form["client_name"]:
         errors["client_name"] = "Numele este obligatoriu."
@@ -124,21 +126,24 @@ async def comanda_noua_submit(request: Request, db: Session = Depends(get_db), u
         errors["invoice_required"] = "Alegeți Da sau Nu."
     if invoice_paid is None:
         errors["invoice_paid"] = "Alegeți Da sau Nu."
-
-    if errors:
-        return render(request, "comanda_noua.html", form=form, errors=errors, step=1, status_code=422)
-
-    order = Order(
+    values = dict(
         client_name=form["client_name"],
         client_phone=form["client_phone"],
         client_phone_digits=phone_digits(form["client_phone"]),
         client_address=form["client_address"],
         invoice_required=invoice_required,
         invoice_paid=invoice_paid,
-        status=OrderStatus.noua,
-        workflow_step=1,
-        created_by=user["username"],
     )
+    return form, errors, values
+
+
+@router.post("/comanda-noua", dependencies=[Depends(verify_csrf)])
+async def comanda_noua_submit(request: Request, db: Session = Depends(get_db), user=Depends(auth.require_user)):
+    form, errors, values = parse_client_form(await request.form())
+    if errors:
+        return render(request, "comanda_noua.html", form=form, errors=errors, step=1, status_code=422)
+
+    order = Order(**values, status=OrderStatus.noua, workflow_step=1, created_by=user["username"])
     db.add(order)
     db.commit()
     flash(request, f"Comanda {order.number} a fost înregistrată. Continuați cu lucrările comenzii.")

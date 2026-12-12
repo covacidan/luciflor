@@ -15,8 +15,7 @@
 <form class="card form" method="post" action="/comenzi/{{ order.id }}/pas/{{ kind.slug }}" novalidate>
   <input type="hidden" name="csrf" value="{{ csrf }}">
   {{ work_fields(kind, form, errors, materials) }}
-  <p class="hint form-hint">Pașii se pot sări înainte, dar nu se poate reveni la un pas anterior. Lucrările salvate se pot modifica oricând din pagina comenzii.</p>
-  <div class="form-actions">
+    <div class="form-actions">
     <a class="btn btn-ghost" href="{{ skip_url }}">{{ 'Sari peste și finalizează' if is_last else 'Sari peste' }}</a>
     <button class="btn btn-primary" type="submit">{{ 'Salvează și finalizează' if is_last else 'Salvează și continuă' }}</button>
   </div>
