@@ -77,13 +77,13 @@
   <ol>
     {% for n, label in workflow_steps %}
     {% if n < current %}
-    <li class="done"><span class="step-no">{{ n }}</span> {{ label }}</li>
+    <li class="done"><span class="crumb"><svg class="crumb-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M6 10.4l2.6 2.6L14 7.6"/></svg>{{ label }}<span class="sr-only"> (completat)</span></span></li>
     {% elif n == current %}
-    <li class="current" aria-current="step"><span class="step-no">{{ n }}</span> {{ label }}</li>
+    <li class="current" aria-current="step"><span class="crumb"><span class="crumb-no">{{ n }}</span>{{ label }}</span></li>
     {% elif order %}
-    <li class="upcoming"><a href="/comenzi/{{ order.id }}/pas/{{ work_kinds[n - 2].slug }}"><span class="step-no">{{ n }}</span> {{ label }}</a></li>
+    <li class="upcoming"><a class="crumb" href="/comenzi/{{ order.id }}/pas/{{ work_kinds[n - 2].slug }}"><span class="crumb-no">{{ n }}</span>{{ label }}</a></li>
     {% else %}
-    <li class="upcoming"><span class="step-no">{{ n }}</span> {{ label }}</li>
+    <li class="upcoming"><span class="crumb"><span class="crumb-no">{{ n }}</span>{{ label }}</span></li>
     {% endif %}
     {% endfor %}
   </ol>
