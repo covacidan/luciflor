@@ -10,6 +10,8 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY luciflor ./luciflor
+# The app runs as an unprivileged user: make the code readable regardless of host file permissions.
+RUN chmod -R a+rX /srv/luciflor
 
 RUN useradd --system --uid 10001 luciflor
 USER luciflor
