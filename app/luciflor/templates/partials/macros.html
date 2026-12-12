@@ -70,17 +70,17 @@
 </a>
 {%- endmacro %}
 
-{# Breadcrumbs of the "Comandă nouă" workflow. Once the order exists, every other step is a link;
-   steps already reached are marked with a check. #}
+{# Breadcrumbs of the "Comandă nouă" workflow. Once the order exists, every other step is a link.
+   A step with saved information gets a check; a step without information is greyed out. #}
 {% macro workflow_breadcrumbs(current, workflow_steps, work_kinds, order=None) -%}
+{% set works = order.works_by_kind if order else {} %}
 <nav class="breadcrumbs" aria-label="Pașii comenzii">
   <ol>
     {% for n, label in workflow_steps %}
-    {% set reached = order and n != current and (n == 1 or n < order.workflow_step) %}
-    {% set state = 'current' if n == current else ('done' if reached else 'upcoming') %}
-    {% set inner %}{% if state == 'done' %}<svg class="crumb-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M6 10.4l2.6 2.6L14 7.6"/></svg>{% else %}<span class="crumb-no">{{ n }}</span>{% endif %}{{ label }}{% if state == 'done' %}<span class="sr-only"> (parcurs)</span>{% endif %}{% endset %}
-    <li class="{{ state }}"{% if state == 'current' %} aria-current="step"{% endif %}>
-      {% if order and state != 'current' %}<a class="crumb" href="/comenzi/{{ order.id }}/pas/{{ 'client' if n == 1 else work_kinds[n - 2].slug }}">{{ inner }}</a>
+    {% set filled = order and (n == 1 or works.get(work_kinds[n - 2])) %}
+    <li class="{{ 'filled' if filled else 'unfilled' }}{{ ' current' if n == current }}"{% if n == current %} aria-current="step"{% endif %}>
+      {% set inner %}{% if filled %}<svg class="crumb-icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9"/><path d="M6 10.4l2.6 2.6L14 7.6"/></svg>{% else %}<span class="crumb-no">{{ n }}</span>{% endif %}{{ label }}<span class="sr-only">{{ ' (completat)' if filled else ' (fără informații)' }}</span>{% endset %}
+      {% if order and n != current %}<a class="crumb" href="/comenzi/{{ order.id }}/pas/{{ 'client' if n == 1 else work_kinds[n - 2].slug }}">{{ inner }}</a>
       {% else %}<span class="crumb">{{ inner }}</span>{% endif %}
     </li>
     {% endfor %}
