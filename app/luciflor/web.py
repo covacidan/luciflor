@@ -1,3 +1,4 @@
+import hashlib
 import secrets
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -70,3 +71,6 @@ def fmt_dt(value) -> str:
 
 
 templates.env.filters["dt"] = fmt_dt
+
+# Content hash of the stylesheet, appended to its URL so browsers fetch the new CSS after each deploy.
+templates.env.globals["static_version"] = hashlib.sha256((BASE_DIR / "static" / "style.css").read_bytes()).hexdigest()[:10]
