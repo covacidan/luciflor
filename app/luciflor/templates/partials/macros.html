@@ -47,17 +47,21 @@
 </div>
 {%- endmacro %}
 
-{% macro order_card(order, admin=False, loc_only=False) -%}
+{% macro order_card(order, admin=False, location_corner=False) -%}
 <a class="order-card" href="{{ '/admin/comenzi/' ~ order.id if admin else '/comenzi/' ~ order.id }}">
   <div class="order-card-head">
+    {% if location_corner %}
+    <span class="order-head-left"><span class="order-no">{{ order.number }}</span>{{ status_badge(order.status) }}</span>
+    <span class="order-location" title="figura / parcela / loc">{% if order.parcela %}{{ order.parcela.figura.name }} / {{ order.parcela.name }} / {{ order.loc or '–' }}{% else %}fără locație{% endif %}</span>
+    {% else %}
     <span class="order-no">{{ order.number }}</span>
     {{ status_badge(order.status) }}
+    {% endif %}
   </div>
   <div class="order-client">{{ order.client_name }}</div>
   <div class="order-meta">
     <span>{{ order.client_phone }}</span>
-    {% if loc_only %}{% if order.loc %}<span>Loc {{ order.loc }}</span>{% endif %}
-    {% elif order.parcela %}<span>F {{ order.parcela.figura.name }} / P {{ order.parcela.name }}{% if order.loc %} / L {{ order.loc }}{% endif %}</span>{% endif %}
+    {% if not location_corner and order.parcela %}<span>F {{ order.parcela.figura.name }} / P {{ order.parcela.name }}{% if order.loc %} / L {{ order.loc }}{% endif %}</span>{% endif %}
   </div>
   <div class="order-meta muted">
     <span>Factură: {{ 'da' if order.invoice_required else 'nu' }}{% if order.invoice_required %}, {{ 'achitată' if order.invoice_paid else 'neachitată' }}{% endif %}</span>
