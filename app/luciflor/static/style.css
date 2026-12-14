@@ -125,12 +125,52 @@ textarea { resize: vertical; }
 .form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; flex-wrap: wrap-reverse; }
 @media (max-width: 479px) { .form-actions .btn { flex: 1 1 100%; } }
 
-.steps { list-style: none; display: flex; gap: 8px; padding: 0; margin: 0 0 16px; font-size: .9rem; }
-.steps li { display: flex; align-items: center; gap: 8px; color: var(--muted); }
-.steps li + li::before { content: ""; width: 24px; height: 1px; background: var(--line); }
-.steps span { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line); font-weight: 700; font-size: .85rem; }
-.steps .current { color: var(--text); font-weight: 600; }
-.steps .current span { background: var(--primary); border-color: var(--primary); color: #fff; }
+/* ---------- workflow breadcrumbs (chevrons) ---------- */
+.breadcrumbs { position: relative; margin: 0 0 16px; overflow-x: auto; scrollbar-width: none; }
+.breadcrumbs::-webkit-scrollbar { display: none; }
+.breadcrumbs ol { list-style: none; display: flex; padding: 0; margin: 0; font-size: .92rem; white-space: nowrap; }
+.breadcrumbs li { display: flex; flex: none; }
+.breadcrumbs li + li { margin-left: -9px; }
+.crumb {
+  --notch: 14px;
+  display: flex; align-items: center; gap: 7px; height: 42px; padding: 0 calc(var(--notch) + 12px);
+  background: var(--primary); color: #fff; text-decoration: none; font-weight: 600;
+  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%, var(--notch) 50%);
+}
+.breadcrumbs li:first-child .crumb {
+  padding-left: 16px; border-radius: 8px 0 0 8px;
+  clip-path: polygon(0 0, calc(100% - var(--notch)) 0, 100% 50%, calc(100% - var(--notch)) 100%, 0 100%);
+}
+.crumb-icon { width: 18px; height: 18px; flex: none; }
+.crumb-icon circle { fill: var(--ok-soft); }
+.crumb-icon path { fill: none; stroke: var(--ok); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.crumb-no { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid currentColor; font-size: .75rem; font-weight: 700; flex: none; }
+.breadcrumbs .current .crumb { background: var(--primary-hover); }
+.breadcrumbs .current .crumb-no { background: #fff; border-color: #fff; color: var(--primary); }
+/* Steps without information: faded, greyish chevrons. */
+.breadcrumbs .unfilled:not(.current) .crumb { opacity: .5; filter: saturate(.35); font-weight: 500; }
+.breadcrumbs a.crumb:hover, .breadcrumbs a.crumb:focus-visible { opacity: 1; filter: none; background: var(--primary-hover); outline: none; }
+@media (prefers-color-scheme: dark) {
+  .crumb { color: #10231a; }
+  .breadcrumbs .current .crumb-no { background: #10231a; border-color: #10231a; color: var(--primary-hover); }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.sub-field { margin-left: 30px; }
+.segmented-options.cols-4 { grid-template-columns: 1fr 1fr; }
+@media (min-width: 640px) { .segmented-options.cols-4 { grid-template-columns: repeat(4, 1fr); } }
+.form-hint { margin: 0 0 12px; }
+.field.check { margin-bottom: 4px; }
+
+/* ---------- order works ---------- */
+.notice-action { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.work-section { margin-top: 16px; scroll-margin-top: 72px; }
+.work-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.work-empty .work-head { margin-bottom: 4px; }
+.work-empty p { margin: 0; }
+.work-actions { display: flex; gap: 8px; }
+.work-actions form { display: inline; }
+.yn-unpaid { color: var(--danger); }
 
 .searchbar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
 .searchbar input { flex: 1 1 220px; }
@@ -156,6 +196,8 @@ textarea { resize: vertical; }
 .order-card:hover { border-color: var(--primary); }
 .order-card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
 .order-no { font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; font-size: .9rem; }
+.order-head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.order-location { margin-left: auto; font-weight: 700; font-size: .95rem; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
 .order-client { font-weight: 700; font-size: 1.05rem; margin-bottom: 4px; }
 .order-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: .9rem; }
 .order-meta.muted { font-size: .82rem; margin-top: 4px; }
@@ -204,3 +246,4 @@ textarea { resize: vertical; }
   .table td[data-label]::before { content: attr(data-label); color: var(--muted); font-size: .85rem; text-align: left; flex: none; }
   .table td.actions { justify-content: flex-end; padding-top: 10px; gap: 8px; }
 }
+[hidden] { display: none !important; }

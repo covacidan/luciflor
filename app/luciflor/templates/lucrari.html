@@ -30,7 +30,7 @@
     {% if pg.parcela.description %}<p class="muted figura-desc">{{ pg.parcela.description }}</p>{% endif %}
     {% endif %}
     <div class="card-grid">
-      {% for order in pg.orders %}{{ order_card(order, loc_only=True) }}{% endfor %}
+      {% for order in pg.orders %}{{ order_card(order, location_corner=True) }}{% endfor %}
     </div>
   </div>
   {% endfor %}

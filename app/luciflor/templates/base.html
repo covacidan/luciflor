@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#2f4a3d">
   <title>{% block title %}Luciflor{% endblock %} · Luciflor</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/style.css?v={{ static_version }}">
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <header class="topbar">
@@ -50,6 +50,20 @@
       if (btn && nav) btn.addEventListener('click', function () {
         var open = nav.classList.toggle('open');
         btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+      // Keep the current workflow step visible when the breadcrumbs scroll sideways (phones).
+      var currentStep = document.querySelector('.breadcrumbs .current');
+      if (currentStep) {
+        var crumbs = currentStep.closest('.breadcrumbs');
+        crumbs.scrollLeft = currentStep.offsetLeft - (crumbs.clientWidth - currentStep.offsetWidth) / 2;
+      }
+      // A checkbox with data-toggles="<id>" shows that element only while it is checked.
+      document.querySelectorAll('input[data-toggles]').forEach(function (cb) {
+        var target = document.getElementById(cb.getAttribute('data-toggles'));
+        if (!target) return;
+        var sync = function () { target.hidden = !cb.checked; };
+        cb.addEventListener('change', sync);
+        sync();
       });
       document.querySelectorAll('form[data-confirm]').forEach(function (f) {
         f.addEventListener('submit', function (e) {

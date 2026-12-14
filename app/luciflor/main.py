@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 from starlette.middleware.sessions import SessionMiddleware
 
-from . import routes_admin, routes_public
+from . import routes_admin, routes_public, routes_workflow
 from .auth import LoginRequired
 from .config import settings
 from .db import init_db
@@ -34,6 +34,7 @@ app.add_middleware(
 )
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 app.include_router(routes_public.router)
+app.include_router(routes_workflow.router)
 app.include_router(routes_admin.router)
 
 

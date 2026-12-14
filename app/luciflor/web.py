@@ -1,3 +1,4 @@
+import hashlib
 import secrets
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -7,7 +8,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from .auth import current_user
-from .models import OrderStatus
+from .models import WORKFLOW_STEPS, Material, OrderStatus, WorkKind
 
 BASE_DIR = Path(__file__).parent
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
@@ -35,6 +36,11 @@ def flash(request: Request, message: str, kind: str = "success") -> None:
 
 
 def render(request: Request, template: str, status_code: int = 200, **context) -> HTMLResponse:
+    context = {
+        **dict(statuses=list(OrderStatus), work_kinds=list(WorkKind), materials=list(Material),
+               workflow_steps=WORKFLOW_STEPS),
+        **context,
+    }
     context.update(
         user=current_user(request),
         csrf=csrf_token(request),
@@ -65,3 +71,6 @@ def fmt_dt(value) -> str:
 
 
 templates.env.filters["dt"] = fmt_dt
+
+# Content hash of the stylesheet, appended to its URL so browsers fetch the new CSS after each deploy.
+templates.env.globals["static_version"] = hashlib.sha256((BASE_DIR / "static" / "style.css").read_bytes()).hexdigest()[:10]
